@@ -1,725 +1,815 @@
-# HackOps — Prompt 01/15: Foundation
+# HackOps — Prompt 02/15: Backend, Authentication & Security
 
-We are building a production-quality web application called **HackOps** — a Hackathon Management and Operations Platform.
+We are continuing development of **HackOps**, a Hackathon Management and Operations Platform.
 
-This is **Milestone 01 of 15**.
+This is **Milestone 02 of 15**.
 
-The project already has a Git repository and an existing Supabase project. Your job is to work inside the existing project and establish a clean, scalable technical foundation.
+Milestone 01 established the project foundation, Next.js architecture, UI foundation, and Supabase client foundation.
 
-Do NOT implement the actual HackOps business modules yet.
+Now we need to establish the **backend data architecture, authentication, user profiles, roles, permissions, and Supabase Row Level Security**.
 
----
+This milestone is extremely important because all future HackOps modules will depend on this architecture.
 
-# 1. IMPORTANT: EXISTING PROJECT
-
-I have already:
-
-* Created the Git repository
-* Created the local project directory
-* Connected the local project to the Git repository
-* Created a Supabase project for this application
-
-Therefore:
-
-### DO NOT:
-
-* Create another Git repository
-* Initialize another Git repository
-* Create another Supabase project
-* Replace the existing repository
-* Create a fake/local database
-* Create a second backend
-* Ask me to create another Supabase project
-
-Inspect the existing project first and work with what is already there.
-
-If the project is already a Next.js application, preserve the existing setup and improve it where necessary.
-
-If the project is empty or incomplete, initialize the required Next.js application in the existing repository rather than creating another repository.
+Do not rush this implementation.
 
 ---
 
-# 2. PRODUCT CONTEXT
+# 1. EXISTING PROJECT
 
-HackOps will eventually allow organizers to manage an entire hackathon from one platform.
+The project already has:
 
-The final product will include:
-
-* Hackathon management
-* Organizations
-* Participants
-* Teams
-* Team members
-* Hackathon phases
-* Rounds
-* Venues
-* Halls
-* Tables and seats
-* Visual seating arrangement
-* Automatic seating
-* Team/participant seat assignment
-* QR attendance
-* Sign-in/sign-out
-* Live attendance
-* Hall occupancy
-* Judges
-* Evaluation rubrics
-* Team scoring
-* Leaderboards
-* Announcements
-* Notifications
-* Participant dashboard
-* Judge dashboard
-* Live event/projector display
-* Analytics
-* Reports
-* CSV/PDF export
-
-The application should eventually function as a:
-
-> **Hackathon Command Center**
-
-The organizer should be able to quickly understand:
-
-> What is happening now?
-> Who is present?
-> Where is each team?
-> What phase is currently running?
-> What happens next?
-> Are there any operational issues?
-
-However, these business features belong to later milestones.
-
----
-
-# 3. TECHNOLOGY STACK
-
-Use:
-
-### Frontend
-
-* Next.js
-* App Router
+* Git repository
+* Existing Supabase project
+* Next.js application
 * TypeScript
 * Tailwind CSS
 * shadcn/ui
+* Supabase client foundation
 
-### Backend
+Inspect the existing implementation before making changes.
 
-* Supabase
-* PostgreSQL
-* Supabase Auth
-* Row Level Security
+Do not recreate the project.
 
-### Deployment
+Do not create another Supabase project.
 
-* Vercel
+Do not replace existing architecture unnecessarily.
 
-Use modern stable versions that are compatible with the existing project.
-
-Before changing package versions, inspect the current package.json and existing configuration.
-
-Do not blindly upgrade everything.
+Preserve working code from Milestone 01.
 
 ---
 
-# 4. FIRST ACTION — INSPECT THE PROJECT
+# 2. PRODUCT ARCHITECTURE
 
-Before making any changes, inspect:
+HackOps is intended to eventually support multiple organizations and multiple hackathons.
 
-* package.json
-* existing Next.js structure
-* tsconfig.json
-* Tailwind configuration
-* components.json if shadcn/ui is already configured
-* existing app directory
-* existing components
-* existing lib directory
-* existing environment files
-* Git status
-* existing Supabase-related code/configuration
-
-Understand what already exists before deciding what to create.
-
-Do not destroy or unnecessarily replace working code.
-
----
-
-# 5. GIT SAFETY
-
-Because this project is already under Git:
-
-Before making substantial changes:
-
-* Check Git status.
-* Do not delete or overwrite unrelated work.
-* Preserve existing commits and project history.
-* Do not force-push.
-* Do not modify Git remote configuration.
-* Do not commit secrets.
-
-At the end of this milestone, if Git operations are available in your environment:
-
-Create a meaningful commit for this milestone.
-
-Suggested commit message:
+The conceptual hierarchy should be:
 
 ```text
-feat: establish HackOps project foundation
+Organization
+    │
+    └── Hackathons
+           │
+           ├── Participants
+           │
+           ├── Teams
+           │
+           ├── Phases
+           │
+           ├── Venues
+           │
+           ├── Attendance
+           │
+           ├── Judges
+           │
+           └── Evaluations
 ```
 
-If you cannot or should not create the commit yourself, tell me that the project is ready for me to commit manually.
+A user may belong to one or more organizations in the future.
 
-Do not push to the remote repository unless I explicitly ask you to.
+An organization may manage multiple hackathons.
+
+A hackathon belongs to an organization.
+
+Future records should be associated with the appropriate hackathon and/or organization so that data isolation can be enforced.
+
+Do not build the complete organization-management UI yet.
+
+This milestone establishes the backend foundation.
 
 ---
 
-# 6. PROJECT ARCHITECTURE
+# 3. DATABASE DESIGN PRINCIPLES
 
-Establish a clean and scalable architecture.
+Use PostgreSQL through Supabase.
 
-A reasonable starting structure is:
+The schema must be:
+
+* relational
+* normalized where appropriate
+* strongly constrained
+* extensible
+* secure
+* understandable
+* suitable for real production usage
+
+Avoid storing multiple independent entities inside JSON when relational tables are more appropriate.
+
+Use:
+
+* UUID primary keys where appropriate
+* foreign keys
+* unique constraints
+* check constraints where useful
+* timestamps
+* appropriate indexes
+* sensible cascade/restrict behavior
+
+Do not create unnecessary tables simply because they might be useful someday.
+
+---
+
+# 4. INITIAL DATABASE SCHEMA
+
+Create the foundational tables required for the application architecture.
+
+At minimum, establish the following concepts.
+
+## Profiles
+
+A public/application-level user profile associated with Supabase Auth.
+
+Suggested fields:
 
 ```text
-app/
-components/
-  ui/
-  layout/
-lib/
-  supabase/
-  utils/
-  validations/
-types/
-hooks/
-public/
+id
+full_name
+avatar_url
+created_at
+updated_at
 ```
 
-You may improve this structure if the existing project or a better Next.js architecture justifies it.
+The profile ID should correspond to the authenticated Supabase user ID.
 
-Do not create dozens of empty directories for future features.
+Do not duplicate authentication credentials in this table.
 
-The architecture should make it easy to add future modules such as:
+Passwords must remain managed by Supabase Auth.
+
+---
+
+# 5. Organizations
+
+Create an organization concept.
+
+Suggested fields:
 
 ```text
-hackathons
+id
+name
+slug
+logo_url
+created_at
+updated_at
+```
+
+Requirements:
+
+* Slug should be unique.
+* Organization should have an owner or appropriate ownership relationship.
+* Do not store owner information redundantly if a membership relationship is more appropriate.
+
+---
+
+# 6. Organization Memberships
+
+Create a membership table connecting users to organizations.
+
+It should support roles such as:
+
+```text
+owner
+admin
+manager
+```
+
+Keep the role structure extensible because later we will introduce more specialized roles.
+
+For example, future roles may include:
+
+```text
+venue_manager
+attendance_manager
+judge
+mentor
+participant
+```
+
+Do not overcomplicate the role system yet.
+
+Use an organization membership relationship rather than putting organization IDs directly on the user profile.
+
+---
+
+# 7. Hackathons
+
+Create the foundational Hackathon table.
+
+Suggested concepts:
+
+```text
+id
+organization_id
+name
+slug
+description
+logo_url
+start_at
+end_at
+status
+created_at
+updated_at
+```
+
+Possible statuses:
+
+```text
+draft
+published
+live
+completed
+cancelled
+```
+
+Use a database constraint or appropriate type so invalid statuses cannot easily be inserted.
+
+A hackathon must belong to an organization.
+
+Do not build the Hackathon UI yet.
+
+That belongs to Prompt 03/15.
+
+---
+
+# 8. Future Extensibility
+
+The database must support future relationships with:
+
+```text
 participants
 teams
+team_members
 phases
 rounds
 venues
 halls
-seating
+tables
+seats
+seat_assignments
 attendance
 judges
 evaluations
 announcements
-analytics
+notifications
 ```
 
-Keep feature-specific logic organized and maintainable.
+Do NOT necessarily create all of those tables in this milestone unless they are required for the authentication/security foundation.
+
+Prompt 03 onward will introduce business-specific tables.
+
+The purpose here is to establish a stable foundation.
 
 ---
 
-# 7. ARCHITECTURE PRINCIPLES
+# 9. USER ROLES AND AUTHORIZATION
 
-Follow these principles throughout the project.
+Use Supabase Auth for authentication.
 
-## Server-first
+Do not create a custom password authentication system.
 
-Use Next.js Server Components by default.
-
-Use Client Components only when required for:
-
-* browser APIs
-* stateful interaction
-* drag/drop
-* real-time UI
-* forms requiring client interaction
-* other genuinely interactive functionality
-
-Do not mark entire pages as `"use client"` unnecessarily.
-
-## Separation of concerns
-
-Keep these reasonably separate:
-
-* UI
-* data access
-* business logic
-* validation
-* authentication
-* utilities
-
-Do not put all logic into page components.
-
-## Type safety
-
-Use strict TypeScript.
-
-Avoid:
-
-```text
-any
-```
-
-unless technically unavoidable.
-
-Do not silence TypeScript errors just to make the build pass.
-
-## Maintainability
-
-Future AI development sessions must be able to understand the codebase easily.
-
-Use:
-
-* clear naming
-* predictable file organization
-* small reusable components where useful
-* minimal duplication
-
-Avoid premature abstractions and over-engineering.
-
----
-
-# 8. SUPABASE FOUNDATION
-
-I already have a real Supabase project.
-
-Prepare the application to connect to that project.
-
-Create an appropriate structure for:
-
-### Browser Supabase client
-
-For browser-side Supabase operations when needed.
-
-### Server Supabase client
-
-For Server Components, Server Actions, route handlers, and other server-side operations where appropriate.
-
-### Middleware
-
-Prepare the application for Supabase session/auth handling.
-
-However:
-
-## DO NOT IMPLEMENT YET:
-
-* Login
-* Registration
-* Password reset
-* Roles
-* Permissions
-* Profiles
-* Database schema
-* Database migrations
-* RLS policies
-* Hackathon tables
-* Participant tables
-* Team tables
-
-Those will be handled in **Prompt 02/15**.
-
-The goal of this milestone is only to prepare the Supabase integration architecture.
-
----
-
-# 9. SUPABASE ENVIRONMENT VARIABLES
-
-Prepare the application for the Supabase project using environment variables.
-
-Use the appropriate variables for the current Supabase JavaScript architecture.
+The authorization model should be based on application-level profile and membership data.
 
 At minimum, support:
 
 ```text
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
+owner
+admin
+manager
 ```
 
-If the current Supabase SDK/version recommends a different public key naming convention, use the correct convention and explain it.
+Design the architecture so future roles can be added without rewriting authentication.
 
-Never hardcode:
+Important distinction:
 
-* Supabase URL
-* API keys
-* secrets
-* service-role keys
+### Authentication
 
-Never expose a Supabase service-role key to the browser.
+"Who is this user?"
 
-Create/update:
+Handled by Supabase Auth.
+
+### Authorization
+
+"What is this user allowed to do?"
+
+Handled by application roles/memberships and RLS policies.
+
+Do not confuse these two concepts.
+
+---
+
+# 10. AUTHENTICATION FLOWS
+
+Implement the initial authentication experience.
+
+Create:
+
+### Login
+
+Allow users to sign in using an appropriate Supabase-supported method.
+
+At minimum:
+
+* Email
+* Password
+
+If the project already has a preferred authentication configuration, preserve it.
+
+### Logout
+
+Users must be able to securely sign out.
+
+### Session persistence
+
+Authenticated sessions must persist correctly across navigation and page refreshes.
+
+### Protected routes
+
+Create an appropriate mechanism so authenticated application pages require a valid session.
+
+Unauthenticated users should be redirected to the login page where appropriate.
+
+---
+
+# 11. AUTHENTICATED USER PROFILE
+
+After authentication:
+
+* Ensure the user has an application profile.
+* Retrieve the profile correctly.
+* Make the authenticated user available to server-side application logic.
+* Do not trust user-supplied user IDs for authorization decisions.
+
+Where possible, derive the current user from the authenticated Supabase session.
+
+---
+
+# 12. FIRST ADMIN / OWNER SETUP
+
+We need a safe way to create the first application owner.
+
+Do NOT create a public "make me admin" mechanism.
+
+Do NOT allow a client-side user to choose their own role.
+
+Use a safe development/bootstrap strategy appropriate for Supabase.
+
+If a manual SQL/bootstrap step is required to establish the first owner, document it clearly.
+
+Never use a client-side hidden field such as:
 
 ```text
-.env.example
+role = "admin"
 ```
 
-with placeholder values only.
+as an authorization mechanism.
 
-Do NOT commit:
+---
+
+# 13. SUPABASE RLS
+
+Enable Row Level Security for all application tables created in this milestone.
+
+RLS is mandatory.
+
+Do not rely only on frontend route protection.
+
+The database itself must enforce authorization.
+
+---
+
+# 14. RLS DESIGN
+
+Policies should be based on the authenticated Supabase user:
 
 ```text
-.env.local
+auth.uid()
 ```
 
-or any file containing real secrets.
+Users must not be able to access another organization's private data simply by changing an ID in a request.
 
----
+For organization-scoped data:
 
-# 10. SUPABASE KEY SECURITY
+* Organization members may access appropriate organization data.
+* Organization owners/admins may manage appropriate organization data.
+* Users outside the organization must not access it.
 
-Important:
+For profiles:
 
-The Supabase service-role key must NEVER be placed in client-side code.
+* A user may read/update their own profile.
+* A user must not arbitrarily modify another user's profile.
 
-Do not add a service-role key to public environment variables.
+For memberships:
 
-For this milestone, we do not need a service-role key at all.
+* Users must not be able to promote themselves to owner/admin.
+* Membership changes should be restricted to authorized organization administrators/owners.
 
-Use the normal public Supabase client configuration.
+For hackathons:
 
----
+* Access must respect organization membership.
+* Users outside the organization must not read private hackathon data.
 
-# 11. UI FOUNDATION
+Design policies carefully.
 
-Configure or verify:
-
-* Tailwind CSS
-* shadcn/ui
-* responsive design
-* accessible components
-* consistent typography
-* spacing system
-* reusable UI primitives
-
-The design direction should be a modern professional SaaS application.
-
-HackOps should eventually feel:
-
-* clean
-* modern
-* operational
-* trustworthy
-* information-dense
-* easy to scan
-* suitable for long admin sessions
-
-Avoid:
-
-* excessive gradients
-* unnecessary animations
-* excessive glassmorphism
-* decorative UI that reduces usability
-
-Prioritize clarity and information hierarchy.
-
----
-
-# 12. BASIC APPLICATION SHELL
-
-Create a basic application shell only.
-
-It should establish:
-
-* Application branding/name
-* Header
-* Navigation placeholder
-* Main content area
-* Responsive layout
-
-A simple placeholder page is enough to verify the shell.
-
-Do NOT build the complete dashboard.
-
-Do NOT build:
-
-* Hackathon pages
-* Participants
-* Teams
-* Phases
-* Venues
-* Seating
-* Attendance
-* Judges
-* Analytics
-
-Those belong to later prompts.
-
----
-
-# 13. DESIGN SYSTEM FOUNDATION
-
-Configure sensible foundations for:
-
-* Typography
-* Buttons
-* Inputs
-* Cards
-* Tables
-* Badges
-* Dialogs
-* Alerts
-* Dropdowns
-* Navigation
-* Form controls
-
-Use shadcn/ui components where appropriate.
-
-Do not create a giant custom design system.
-
-Keep the system flexible because we will refine the UI while building each major module.
-
----
-
-# 14. THEME
-
-Prepare the project for light/dark mode.
-
-If the existing project already supports a theme system, preserve it.
-
-If not, implement a clean theme foundation using the established shadcn/Tailwind approach.
-
-A theme toggle may be included in the basic shell if it can be implemented cleanly.
-
----
-
-# 15. LOADING / ERROR / EMPTY STATE FOUNDATION
-
-Establish reusable patterns for:
-
-* Loading
-* Error
-* Empty state
-* Not found
-
-Do not create complex business-specific states yet.
-
-The goal is to establish patterns that future modules can reuse.
-
----
-
-# 16. VALIDATION FOUNDATION
-
-Prepare:
+Do not create overly permissive policies such as:
 
 ```text
-lib/validations/
+authenticated users can do everything
 ```
-
-for shared validation schemas.
-
-If Zod is appropriate and not already installed, add it.
-
-Do not create business-specific validation schemas yet.
-
-Future milestones will use this for:
-
-* Hackathons
-* Participants
-* Teams
-* Phases
-* Venues
-* Seating
-* Attendance
-* Evaluations
 
 ---
 
-# 17. UTILITIES
+# 15. RLS SECURITY REVIEW
 
-Prepare a clean utility structure for reusable functions.
+After creating policies, reason through these attack scenarios:
+
+### Scenario 1
+
+User A belongs to Organization A.
+
+Can User A access Organization B's records?
+
+Expected:
+
+```text
+NO
+```
+
+### Scenario 2
+
+User A modifies an organization ID in a request.
+
+Can they access another organization's data?
+
+Expected:
+
+```text
+NO
+```
+
+### Scenario 3
+
+Normal organization member attempts to make themselves an admin.
+
+Expected:
+
+```text
+NO
+```
+
+### Scenario 4
+
+User attempts to update another user's profile.
+
+Expected:
+
+```text
+NO
+```
+
+### Scenario 5
+
+Unauthenticated user attempts to access protected organization data.
+
+Expected:
+
+```text
+NO
+```
+
+Test or reason through each case.
+
+---
+
+# 16. DATABASE MIGRATIONS
+
+Do not make schema changes only through undocumented dashboard clicks.
+
+Create reproducible SQL migration files in the repository using the project's Supabase migration structure.
+
+The database should be reproducible from the repository.
 
 For example:
 
 ```text
-lib/utils/
+supabase/
+  migrations/
 ```
 
-Only create utilities that are actually needed.
+Use timestamped migration filenames following Supabase conventions.
 
-Do not create placeholder utility files just for future use.
+Document what each migration does.
 
----
-
-# 18. VERCEL COMPATIBILITY
-
-The project will eventually be deployed on Vercel.
-
-Make architectural decisions compatible with Vercel.
-
-Do not rely on:
-
-* local filesystem persistence
-* long-running background processes
-* in-memory persistent application state
-* local-only databases
-* machine-specific configuration
-
-Persistent application data will eventually live in Supabase.
-
-Do not configure deployment yet.
-
-Deployment belongs to Prompt 15/15.
+Do not commit secrets.
 
 ---
 
-# 19. RESPONSIVENESS
+# 17. DATABASE TYPES
 
-The application must be designed responsively from the beginning.
+If practical with the current Supabase setup, generate or establish a TypeScript database type structure so application code can eventually use strongly typed Supabase queries.
 
-At minimum, account for:
+Do not manually duplicate the entire schema in multiple unrelated type files.
 
-* Desktop
-* Tablet
-* Mobile
-
-The admin interface will primarily be desktop/tablet oriented, but it should not break on smaller screens.
-
-Do not create a completely separate mobile application.
+Prefer a single source of truth or a clearly documented generation process.
 
 ---
 
-# 20. ACCESSIBILITY FOUNDATION
+# 18. AUTH UI
 
-Use accessible HTML and shadcn/ui accessibility patterns.
+Create a clean initial authentication UI using the existing HackOps design system.
 
-Pay attention to:
+At minimum:
 
-* keyboard navigation
-* focus states
-* labels
-* button semantics
-* form accessibility
-* sufficient contrast
-* meaningful headings
+### Login page
 
-Do not attempt a full accessibility audit yet.
+Include:
+
+* Email
+* Password
+* Sign in button
+* Loading state
+* Error state
+* Link/place for future password recovery if not implementing recovery yet
+
+Do not build registration unless required by the chosen onboarding architecture.
+
+For an organizer platform, account creation may later be handled through invitations/admin onboarding.
+
+Do not expose an unrestricted public admin registration flow.
 
 ---
 
-# 21. DO NOT IMPLEMENT FUTURE FEATURES
+# 19. AUTHENTICATION ERROR HANDLING
 
-This is a strict boundary for Prompt 01.
+Handle common cases gracefully:
 
-Do NOT implement:
+* Invalid credentials
+* Missing fields
+* Expired session
+* Network failure
+* Supabase errors
+* Unauthorized access
 
-* Authentication UI
-* Login
-* Registration
-* Password reset
-* User roles
-* Permissions
-* Organizations
-* Hackathon CRUD
-* Participants
-* CSV import
-* Teams
-* Team members
-* Phases
-* Rounds
-* Timers
-* Venues
-* Halls
-* Seats
-* Seating designer
-* Automatic seating
+Do not expose sensitive backend details to users.
+
+Display useful user-friendly messages.
+
+Log useful diagnostic information only where appropriate.
+
+---
+
+# 20. ROUTE STRUCTURE
+
+Establish a clean route structure.
+
+A reasonable pattern may be:
+
+```text
+/login
+
+/(protected)
+    /dashboard
+```
+
+You may choose a better structure based on the existing project.
+
+The important requirement is:
+
+* Public authentication routes remain accessible.
+* Protected application routes require authentication.
+* Future modules can live under the protected application area.
+
+Do not build the complete dashboard yet.
+
+---
+
+# 21. AUTHORIZATION HELPERS
+
+Create reusable server-side authorization helpers where appropriate.
+
+For example, future code should be able to express concepts like:
+
+```text
+requireAuthenticatedUser()
+requireOrganizationMember()
+requireOrganizationAdmin()
+requireHackathonAccess()
+```
+
+Do not create dozens of speculative helpers.
+
+Create only foundational helpers that are actually useful now.
+
+Never rely solely on UI hiding to enforce permissions.
+
+---
+
+# 22. SECURITY REQUIREMENTS
+
+Do not:
+
+* expose service-role keys
+* put service-role keys in client code
+* trust client-provided role values
+* trust client-provided organization ownership
+* trust client-provided user IDs for authorization
+* disable RLS for convenience
+* use unrestricted database policies
+* store passwords in application tables
+* create fake authentication
+
+Supabase Auth should handle credentials.
+
+PostgreSQL/RLS should enforce data access.
+
+Server-side logic should enforce sensitive operations.
+
+---
+
+# 23. AUDITABILITY FOUNDATION
+
+If appropriate for the architecture, prepare the foundation for future audit logging.
+
+Hackathon operations will eventually include sensitive actions such as:
+
+* changing seats
+* modifying attendance
+* changing phases
+* changing scores
+* changing permissions
+
+Do not build the complete audit system yet.
+
+But avoid architecture decisions that would make future auditing difficult.
+
+---
+
+# 24. DO NOT IMPLEMENT YET
+
+Do NOT implement the following business modules in this milestone:
+
+* Hackathon management UI
+* Participant management
+* Team management
+* Phase management
+* Round management
+* Venue management
+* Hall management
+* Seating
 * Attendance
 * QR scanning
 * Judges
-* Evaluation
+* Evaluations
 * Leaderboards
 * Announcements
 * Notifications
-* Participant dashboard
-* Judge dashboard
-* Live display
 * Analytics
 * Reports
-* PDF/CSV exports
+* Public live display
 
-These are intentionally deferred to later milestones.
-
----
-
-# 22. QUALITY RULES
-
-Before modifying anything:
-
-1. Inspect the existing project.
-2. Understand the current architecture.
-3. Preserve useful existing code.
-4. Avoid unnecessary rewrites.
-5. Avoid unnecessary dependencies.
-6. Do not introduce mock backend systems.
-7. Do not create fake production data.
-8. Do not hardcode secrets.
-9. Do not modify unrelated files.
-10. Do not implement future business features.
+Those belong to later milestones.
 
 ---
 
-# 23. VERIFICATION
+# 25. TESTING
 
-After implementation, verify the project.
+Test the authentication flow.
 
-Run the appropriate commands based on the existing project.
+At minimum verify:
 
-At minimum, verify:
+### Authentication
 
-```text
+* Login works.
+* Logout works.
+* Session survives refresh.
+* Unauthenticated users cannot access protected pages.
+
+### Database
+
+Verify:
+
+* Profile relationship works.
+* Organization relationship works.
+* Membership relationship works.
+* Hackathon relationship works.
+
+### RLS
+
+Verify that:
+
+* users cannot access another organization's private records
+* users cannot modify their own role to admin/owner
+* users cannot modify another user's profile
+* organization members can access allowed organization data
+* unauthorized users are denied
+
+If possible, use Supabase SQL/editor/testing tools or automated tests appropriate to the project.
+
+---
+
+# 26. MIGRATION SAFETY
+
+Before applying destructive database changes:
+
+* inspect existing Supabase schema
+* do not drop unrelated tables
+* do not overwrite existing production data
+* do not reset the Supabase project
+
+If the Supabase project is currently empty, establish the initial migrations cleanly.
+
+If something already exists, preserve it unless it is clearly part of the new application and safe to modify.
+
+---
+
+# 27. VERIFICATION
+
+Run:
+
+```text id="5c7p3v"
 npm run lint
 npm run build
 ```
 
-If these scripts do not exist, inspect package.json and use the appropriate available commands.
-
 Also verify:
 
-* Development server starts
-* Application shell renders
+* login page renders
+* authentication works
+* protected route works
+* logout works
+* Supabase connection works
+* migrations are valid
 * TypeScript has no errors
-* Tailwind works
-* shadcn/ui works
-* Supabase client imports correctly
-* Environment variables are correctly referenced
-* No secrets are exposed
-* No obvious browser console errors exist
+* no secrets are exposed
+* no obvious browser console errors exist
 
-Fix errors introduced by your changes.
+Fix issues introduced by your implementation.
 
-Do not hide errors using `any`, `eslint-disable`, or similar workarounds unless genuinely justified.
+Do not suppress errors just to get a passing build.
 
 ---
 
-# 24. FINAL REPORT
+# 28. GIT
 
-After completing this milestone, give me a concise report containing:
+At the end of this milestone:
 
-## Project inspection
+Check Git status.
 
-What existed before you started?
+Create a meaningful commit if Git operations are available.
 
-## Files changed
+Suggested commit:
 
-List important files created or modified.
+```text id="6k8s3r"
+feat: add supabase auth database and security foundation
+```
 
-## Architecture
+Do NOT push to the remote repository unless explicitly instructed.
 
-Briefly explain the resulting architecture.
+If you cannot commit, report that the changes are ready for me to commit.
+
+---
+
+# 29. FINAL REPORT
+
+After implementation, report:
+
+## Database
+
+List the tables created.
+
+For each table briefly explain:
+
+* purpose
+* important relationships
+* important constraints
+
+## Authentication
+
+Explain:
+
+* login
+* logout
+* session handling
+* protected routes
+
+## Authorization
+
+Explain the role/membership model.
+
+## RLS
+
+Summarize the important policies.
+
+Mention any limitations or policies that require future refinement.
+
+## Migrations
+
+List migration files created.
+
+## Files
+
+List important application files created/modified.
 
 ## Dependencies
 
-List dependencies added or changed and why.
-
-## Supabase
-
-Explain what Supabase integration was prepared.
-
-Clearly state that authentication/database/RLS business implementation has NOT yet been completed.
-
-## UI
-
-Explain what foundation/shell was created.
+List new dependencies and why they were added.
 
 ## Verification
 
@@ -727,51 +817,56 @@ Report:
 
 * Lint: PASS/FAIL
 * Build: PASS/FAIL
-* Dev server: PASS/FAIL
-* Any remaining warnings/errors
+* Authentication: PASS/FAIL
+* RLS testing: PASS/FAIL
+* Protected routes: PASS/FAIL
 
 ## Git
 
-Tell me:
+Report:
 
-* Current Git status
-* Whether you created the milestone commit
-* The commit hash if one was created
+* Git status
+* Commit created?
+* Commit hash, if available
 
-Do NOT push to the remote repository.
+Do not push.
 
 ## Manual setup
 
-Tell me exactly what I need to do manually, if anything.
+Clearly state any manual Supabase configuration or bootstrap steps I need to perform.
 
 ---
 
 # SUCCESS CRITERIA
 
-Prompt 01/15 is complete only when:
+Prompt 02/15 is complete only when:
 
-* [ ] Existing Git repository is preserved
-* [ ] Existing Supabase project is used
-* [ ] Next.js foundation is working
-* [ ] TypeScript is configured correctly
-* [ ] Tailwind is configured
-* [ ] shadcn/ui is configured
-* [ ] Project architecture is clean
-* [ ] Supabase client foundation is prepared
-* [ ] Environment variable structure exists
-* [ ] Secrets are not hardcoded
-* [ ] Basic application shell works
-* [ ] Responsive foundation exists
-* [ ] Accessibility foundation exists
-* [ ] Vercel-compatible architecture is maintained
-* [ ] No future business modules were prematurely implemented
+* [ ] Supabase database foundation exists
+* [ ] Profiles exist
+* [ ] Organizations exist
+* [ ] Organization memberships exist
+* [ ] Hackathon foundation exists
+* [ ] Relationships are properly constrained
+* [ ] Supabase Auth is integrated
+* [ ] Login works
+* [ ] Logout works
+* [ ] Sessions persist correctly
+* [ ] Protected routes work
+* [ ] User profile is associated with auth user
+* [ ] Initial role/owner bootstrap is secure
+* [ ] RLS is enabled
+* [ ] RLS policies prevent cross-organization access
+* [ ] Users cannot promote themselves
+* [ ] Users cannot modify other users' profiles
+* [ ] Migrations are stored in Git
+* [ ] TypeScript remains strongly typed
+* [ ] No secrets are committed
 * [ ] Lint passes
 * [ ] Build passes
-* [ ] Development server works
-* [ ] Git changes are cleanly identifiable as Milestone 01
+* [ ] Git changes are identifiable as Milestone 02
 
-This is **Prompt 01 of 15**.
+This is **Prompt 02 of 15**.
 
-Do not automatically continue to Prompt 02.
+Do not automatically continue to Prompt 03.
 
-Stop after this milestone and provide the requested report.
+Stop after completing this milestone and provide the requested report.
