@@ -1,35 +1,17 @@
-export default function HomePage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Welcome to HackOps</h1>
-        <p className="text-muted-foreground mt-2">
-          Hackathon Command Center - Foundation Milestone
-        </p>
-      </div>
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-lg border bg-card p-6">
-          <h3 className="font-semibold mb-2">Project Status</h3>
-          <p className="text-sm text-muted-foreground">
-            Milestone 01/15 - Foundation established
-          </p>
-        </div>
+export default async function HomePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-        <div className="rounded-lg border bg-card p-6">
-          <h3 className="font-semibold mb-2">Technology Stack</h3>
-          <p className="text-sm text-muted-foreground">
-            Next.js, TypeScript, Tailwind CSS, Supabase
-          </p>
-        </div>
+  // If authenticated, redirect to dashboard
+  if (user) {
+    redirect("/dashboard");
+  }
 
-        <div className="rounded-lg border bg-card p-6">
-          <h3 className="font-semibold mb-2">Next Steps</h3>
-          <p className="text-sm text-muted-foreground">
-            Authentication and database schema (Milestone 02)
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+  // Otherwise redirect to login
+  redirect("/login");
 }

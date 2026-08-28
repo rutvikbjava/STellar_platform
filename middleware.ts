@@ -41,8 +41,24 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Refreshing the auth token
-  await supabase.auth.getUser();
+  // Refresh session if expired
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Protect routes in (protected) group
+  if (request.nextUrl.pathname.startsWith("/dashboard")) {
+    if (!user) {
+      const redirectUrl = new URL("/login", request.url);
+      return NextResponse.redirect(redirectUrl);
+    }
+  }
+
+  // Redirect authenticated users away from login
+  if (request.nextUrl.pathname === "/login" && user) {
+    const redirectUrl = new URL("/dashboard", request.url);
+    return NextResponse.redirect(redirectUrl);
+  }
 
   return supabaseResponse;
 }
