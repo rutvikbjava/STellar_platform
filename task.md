@@ -1,201 +1,91 @@
-# HackOps — Prompt 02/15: Backend, Authentication & Security
+# HackOps — Prompt 03/15: Hackathon Management
 
-We are continuing development of **HackOps**, a Hackathon Management and Operations Platform.
+We are continuing development of **HackOps**, a production-quality Hackathon Management and Operations Platform.
 
-This is **Milestone 02 of 15**.
+This is **Milestone 03 of 15**.
 
-Milestone 01 established the project foundation, Next.js architecture, UI foundation, and Supabase client foundation.
+Milestone 01 established the project foundation.
 
-Now we need to establish the **backend data architecture, authentication, user profiles, roles, permissions, and Supabase Row Level Security**.
+Milestone 02 established Supabase authentication, database foundations, organization membership, authorization, and RLS.
 
-This milestone is extremely important because all future HackOps modules will depend on this architecture.
+Now implement the first major business module:
 
-Do not rush this implementation.
+# HACKATHON MANAGEMENT
 
----
+This milestone should allow an authorized organizer to create, configure, view, edit, publish, archive, and manage hackathons belonging to their organization.
 
-# 1. EXISTING PROJECT
-
-The project already has:
-
-* Git repository
-* Existing Supabase project
-* Next.js application
-* TypeScript
-* Tailwind CSS
-* shadcn/ui
-* Supabase client foundation
-
-Inspect the existing implementation before making changes.
-
-Do not recreate the project.
-
-Do not create another Supabase project.
-
-Do not replace existing architecture unnecessarily.
-
-Preserve working code from Milestone 01.
+Build this as a production-quality module, not a basic demo CRUD screen.
 
 ---
 
-# 2. PRODUCT ARCHITECTURE
+# 1. BEFORE STARTING
 
-HackOps is intended to eventually support multiple organizations and multiple hackathons.
+Inspect the existing project thoroughly.
 
-The conceptual hierarchy should be:
+Review:
 
-```text
-Organization
-    │
-    └── Hackathons
-           │
-           ├── Participants
-           │
-           ├── Teams
-           │
-           ├── Phases
-           │
-           ├── Venues
-           │
-           ├── Attendance
-           │
-           ├── Judges
-           │
-           └── Evaluations
+* existing Next.js structure
+* Supabase setup
+* database migrations
+* existing authentication
+* organization/membership implementation
+* existing RLS policies
+* UI components
+* validation utilities
+* route structure
+* existing dashboard shell
+
+Do NOT recreate anything that already exists.
+
+Do NOT replace working authentication.
+
+Do NOT weaken existing RLS.
+
+Do NOT create a second implementation of organization access.
+
+Build on top of Milestones 01 and 02.
+
+---
+
+# 2. CORE OBJECTIVE
+
+An authorized organization user should be able to manage their organization's hackathons.
+
+The basic lifecycle is:
+
+```text id="4k0v7p"
+Create
+  ↓
+Draft
+  ↓
+Configure
+  ↓
+Publish
+  ↓
+Live
+  ↓
+Completed
+  ↓
+Archived
 ```
 
-A user may belong to one or more organizations in the future.
+Also support cancellation where appropriate.
 
-An organization may manage multiple hackathons.
-
-A hackathon belongs to an organization.
-
-Future records should be associated with the appropriate hackathon and/or organization so that data isolation can be enforced.
-
-Do not build the complete organization-management UI yet.
-
-This milestone establishes the backend foundation.
+The system must prevent invalid state transitions where practical.
 
 ---
 
-# 3. DATABASE DESIGN PRINCIPLES
+# 3. HACKATHON DATA MODEL
 
-Use PostgreSQL through Supabase.
+Review the existing `hackathons` table from Milestone 02.
 
-The schema must be:
+If necessary, improve it through a new migration.
 
-* relational
-* normalized where appropriate
-* strongly constrained
-* extensible
-* secure
-* understandable
-* suitable for real production usage
+Do not destroy existing data.
 
-Avoid storing multiple independent entities inside JSON when relational tables are more appropriate.
+The Hackathon entity should support at least:
 
-Use:
-
-* UUID primary keys where appropriate
-* foreign keys
-* unique constraints
-* check constraints where useful
-* timestamps
-* appropriate indexes
-* sensible cascade/restrict behavior
-
-Do not create unnecessary tables simply because they might be useful someday.
-
----
-
-# 4. INITIAL DATABASE SCHEMA
-
-Create the foundational tables required for the application architecture.
-
-At minimum, establish the following concepts.
-
-## Profiles
-
-A public/application-level user profile associated with Supabase Auth.
-
-Suggested fields:
-
-```text
-id
-full_name
-avatar_url
-created_at
-updated_at
-```
-
-The profile ID should correspond to the authenticated Supabase user ID.
-
-Do not duplicate authentication credentials in this table.
-
-Passwords must remain managed by Supabase Auth.
-
----
-
-# 5. Organizations
-
-Create an organization concept.
-
-Suggested fields:
-
-```text
-id
-name
-slug
-logo_url
-created_at
-updated_at
-```
-
-Requirements:
-
-* Slug should be unique.
-* Organization should have an owner or appropriate ownership relationship.
-* Do not store owner information redundantly if a membership relationship is more appropriate.
-
----
-
-# 6. Organization Memberships
-
-Create a membership table connecting users to organizations.
-
-It should support roles such as:
-
-```text
-owner
-admin
-manager
-```
-
-Keep the role structure extensible because later we will introduce more specialized roles.
-
-For example, future roles may include:
-
-```text
-venue_manager
-attendance_manager
-judge
-mentor
-participant
-```
-
-Do not overcomplicate the role system yet.
-
-Use an organization membership relationship rather than putting organization IDs directly on the user profile.
-
----
-
-# 7. Hackathons
-
-Create the foundational Hackathon table.
-
-Suggested concepts:
-
-```text
+```text id="d5ak6p"
 id
 organization_id
 name
@@ -209,617 +99,896 @@ created_at
 updated_at
 ```
 
-Possible statuses:
+You may add additional fields that are clearly useful for the Hackathon Management module.
 
-```text
+Potential fields include:
+
+```text id="1t75nm"
+short_description
+location_name
+website_url
+registration_start_at
+registration_end_at
+max_participants
+max_team_size
+timezone
+```
+
+Only add fields that have a clear product purpose.
+
+Do not over-design the schema.
+
+---
+
+# 4. STATUS MODEL
+
+Use a controlled status model.
+
+At minimum:
+
+```text id="j2a7sq"
 draft
 published
 live
 completed
 cancelled
+archived
 ```
 
-Use a database constraint or appropriate type so invalid statuses cannot easily be inserted.
-
-A hackathon must belong to an organization.
-
-Do not build the Hackathon UI yet.
-
-That belongs to Prompt 03/15.
-
----
-
-# 8. Future Extensibility
-
-The database must support future relationships with:
-
-```text
-participants
-teams
-team_members
-phases
-rounds
-venues
-halls
-tables
-seats
-seat_assignments
-attendance
-judges
-evaluations
-announcements
-notifications
-```
-
-Do NOT necessarily create all of those tables in this milestone unless they are required for the authentication/security foundation.
-
-Prompt 03 onward will introduce business-specific tables.
-
-The purpose here is to establish a stable foundation.
-
----
-
-# 9. USER ROLES AND AUTHORIZATION
-
-Use Supabase Auth for authentication.
-
-Do not create a custom password authentication system.
-
-The authorization model should be based on application-level profile and membership data.
-
-At minimum, support:
-
-```text
-owner
-admin
-manager
-```
-
-Design the architecture so future roles can be added without rewriting authentication.
-
-Important distinction:
-
-### Authentication
-
-"Who is this user?"
-
-Handled by Supabase Auth.
-
-### Authorization
-
-"What is this user allowed to do?"
-
-Handled by application roles/memberships and RLS policies.
-
-Do not confuse these two concepts.
-
----
-
-# 10. AUTHENTICATION FLOWS
-
-Implement the initial authentication experience.
-
-Create:
-
-### Login
-
-Allow users to sign in using an appropriate Supabase-supported method.
-
-At minimum:
-
-* Email
-* Password
-
-If the project already has a preferred authentication configuration, preserve it.
-
-### Logout
-
-Users must be able to securely sign out.
-
-### Session persistence
-
-Authenticated sessions must persist correctly across navigation and page refreshes.
-
-### Protected routes
-
-Create an appropriate mechanism so authenticated application pages require a valid session.
-
-Unauthenticated users should be redirected to the login page where appropriate.
-
----
-
-# 11. AUTHENTICATED USER PROFILE
-
-After authentication:
-
-* Ensure the user has an application profile.
-* Retrieve the profile correctly.
-* Make the authenticated user available to server-side application logic.
-* Do not trust user-supplied user IDs for authorization decisions.
-
-Where possible, derive the current user from the authenticated Supabase session.
-
----
-
-# 12. FIRST ADMIN / OWNER SETUP
-
-We need a safe way to create the first application owner.
-
-Do NOT create a public "make me admin" mechanism.
-
-Do NOT allow a client-side user to choose their own role.
-
-Use a safe development/bootstrap strategy appropriate for Supabase.
-
-If a manual SQL/bootstrap step is required to establish the first owner, document it clearly.
-
-Never use a client-side hidden field such as:
-
-```text
-role = "admin"
-```
-
-as an authorization mechanism.
-
----
-
-# 13. SUPABASE RLS
-
-Enable Row Level Security for all application tables created in this milestone.
-
-RLS is mandatory.
-
-Do not rely only on frontend route protection.
-
-The database itself must enforce authorization.
-
----
-
-# 14. RLS DESIGN
-
-Policies should be based on the authenticated Supabase user:
-
-```text
-auth.uid()
-```
-
-Users must not be able to access another organization's private data simply by changing an ID in a request.
-
-For organization-scoped data:
-
-* Organization members may access appropriate organization data.
-* Organization owners/admins may manage appropriate organization data.
-* Users outside the organization must not access it.
-
-For profiles:
-
-* A user may read/update their own profile.
-* A user must not arbitrarily modify another user's profile.
-
-For memberships:
-
-* Users must not be able to promote themselves to owner/admin.
-* Membership changes should be restricted to authorized organization administrators/owners.
-
-For hackathons:
-
-* Access must respect organization membership.
-* Users outside the organization must not read private hackathon data.
-
-Design policies carefully.
-
-Do not create overly permissive policies such as:
-
-```text
-authenticated users can do everything
-```
-
----
-
-# 15. RLS SECURITY REVIEW
-
-After creating policies, reason through these attack scenarios:
-
-### Scenario 1
-
-User A belongs to Organization A.
-
-Can User A access Organization B's records?
-
-Expected:
-
-```text
-NO
-```
-
-### Scenario 2
-
-User A modifies an organization ID in a request.
-
-Can they access another organization's data?
-
-Expected:
-
-```text
-NO
-```
-
-### Scenario 3
-
-Normal organization member attempts to make themselves an admin.
-
-Expected:
-
-```text
-NO
-```
-
-### Scenario 4
-
-User attempts to update another user's profile.
-
-Expected:
-
-```text
-NO
-```
-
-### Scenario 5
-
-Unauthenticated user attempts to access protected organization data.
-
-Expected:
-
-```text
-NO
-```
-
-Test or reason through each case.
-
----
-
-# 16. DATABASE MIGRATIONS
-
-Do not make schema changes only through undocumented dashboard clicks.
-
-Create reproducible SQL migration files in the repository using the project's Supabase migration structure.
-
-The database should be reproducible from the repository.
+Define sensible transitions.
 
 For example:
 
-```text
-supabase/
-  migrations/
+```text id="jqg5j4"
+draft
+  → published
+  → cancelled
+
+published
+  → live
+  → cancelled
+
+live
+  → completed
+  → cancelled
+
+completed
+  → archived
+
+cancelled
+  → archived
 ```
 
-Use timestamped migration filenames following Supabase conventions.
+Do not allow arbitrary status manipulation from the client.
 
-Document what each migration does.
+Status changes must be validated server-side.
 
-Do not commit secrets.
-
----
-
-# 17. DATABASE TYPES
-
-If practical with the current Supabase setup, generate or establish a TypeScript database type structure so application code can eventually use strongly typed Supabase queries.
-
-Do not manually duplicate the entire schema in multiple unrelated type files.
-
-Prefer a single source of truth or a clearly documented generation process.
+If the existing implementation uses a database enum or another constrained approach, preserve consistency.
 
 ---
 
-# 18. AUTH UI
+# 5. ORGANIZATION SCOPING
 
-Create a clean initial authentication UI using the existing HackOps design system.
+Every hackathon must belong to an organization.
+
+An authenticated user must only be able to manage hackathons for organizations where they have sufficient membership permissions.
+
+Respect the authorization architecture established in Prompt 02.
+
+Do NOT trust:
+
+```text id="txyyqu"
+organization_id
+```
+
+provided by the browser as proof of authorization.
+
+Always verify access using the authenticated user and organization membership.
+
+RLS must continue to protect the database.
+
+---
+
+# 6. PERMISSIONS
+
+Use the role system from Milestone 02.
 
 At minimum:
 
-### Login page
+### Owner
 
-Include:
+Full organization hackathon control.
 
-* Email
-* Password
-* Sign in button
-* Loading state
-* Error state
-* Link/place for future password recovery if not implementing recovery yet
+### Admin
 
-Do not build registration unless required by the chosen onboarding architecture.
+Full hackathon management within the organization.
 
-For an organizer platform, account creation may later be handled through invitations/admin onboarding.
+### Manager
 
-Do not expose an unrestricted public admin registration flow.
+Allow appropriate operational management according to the existing authorization model.
 
----
+Do not invent a completely separate permission system.
 
-# 19. AUTHENTICATION ERROR HANDLING
-
-Handle common cases gracefully:
-
-* Invalid credentials
-* Missing fields
-* Expired session
-* Network failure
-* Supabase errors
-* Unauthorized access
-
-Do not expose sensitive backend details to users.
-
-Display useful user-friendly messages.
-
-Log useful diagnostic information only where appropriate.
+If the current role implementation needs a small extension for hackathon management, make it cleanly and document it.
 
 ---
 
-# 20. ROUTE STRUCTURE
+# 7. HACKATHON ROUTES
 
-Establish a clean route structure.
+Create a logical route structure.
 
-A reasonable pattern may be:
+A reasonable structure is:
 
-```text
-/login
+```text id="h9r7zq"
+/dashboard
 
-/(protected)
-    /dashboard
+/hackathons
+
+/hackathons/new
+
+/hackathons/[hackathonId]
+
+/hackathons/[hackathonId]/settings
 ```
 
-You may choose a better structure based on the existing project.
+You may use route groups or another clean structure if better suited to the existing architecture.
 
-The important requirement is:
+The important requirement is clear separation between:
 
-* Public authentication routes remain accessible.
-* Protected application routes require authentication.
-* Future modules can live under the protected application area.
+* Hackathon list
+* Create
+* Overview
+* Settings
 
-Do not build the complete dashboard yet.
+Do not create all future module routes yet.
 
 ---
 
-# 21. AUTHORIZATION HELPERS
+# 8. HACKATHON LIST PAGE
 
-Create reusable server-side authorization helpers where appropriate.
+Create a professional Hackathon Management page.
 
-For example, future code should be able to express concepts like:
+The page should show:
 
-```text
-requireAuthenticatedUser()
-requireOrganizationMember()
-requireOrganizationAdmin()
-requireHackathonAccess()
+* Page title
+* Description
+* Create Hackathon button
+* Search
+* Status filter
+* Useful sorting
+* Hackathon cards or table
+* Empty state
+
+Example information:
+
+```text id="d2e2s1"
+CodeForge 2026
+AI Innovation Hackathon
+
+24 Aug 2026 — 26 Aug 2026
+
+● LIVE
+
+Organization: Acme Innovation Lab
 ```
 
-Do not create dozens of speculative helpers.
+Do not hardcode this data.
 
-Create only foundational helpers that are actually useful now.
-
-Never rely solely on UI hiding to enforce permissions.
+Read it from Supabase.
 
 ---
 
-# 22. SECURITY REQUIREMENTS
+# 9. SEARCH
 
-Do not:
+Implement server-backed or appropriately optimized search.
 
-* expose service-role keys
-* put service-role keys in client code
-* trust client-provided role values
-* trust client-provided organization ownership
-* trust client-provided user IDs for authorization
-* disable RLS for convenience
-* use unrestricted database policies
-* store passwords in application tables
-* create fake authentication
+Allow users to search by:
 
-Supabase Auth should handle credentials.
+* Hackathon name
+* Slug
+* Relevant identifying information
 
-PostgreSQL/RLS should enforce data access.
+Do not load an unlimited number of records into the browser just to perform filtering.
 
-Server-side logic should enforce sensitive operations.
+Use database querying where appropriate.
 
 ---
 
-# 23. AUDITABILITY FOUNDATION
+# 10. FILTERING
 
-If appropriate for the architecture, prepare the foundation for future audit logging.
+Provide useful status filtering:
 
-Hackathon operations will eventually include sensitive actions such as:
+```text id="r6r8yq"
+All
+Draft
+Published
+Live
+Completed
+Cancelled
+Archived
+```
 
-* changing seats
-* modifying attendance
-* changing phases
-* changing scores
-* changing permissions
+Filtering must respect organization scope.
 
-Do not build the complete audit system yet.
-
-But avoid architecture decisions that would make future auditing difficult.
+A user must never see another organization's private hackathons.
 
 ---
 
-# 24. DO NOT IMPLEMENT YET
+# 11. SORTING
 
-Do NOT implement the following business modules in this milestone:
+Provide sensible sorting options such as:
 
-* Hackathon management UI
-* Participant management
-* Team management
-* Phase management
-* Round management
-* Venue management
-* Hall management
+* Recently created
+* Recently updated
+* Start date
+* Name
+
+Choose a sensible default.
+
+Avoid adding unnecessary complexity.
+
+---
+
+# 12. CREATE HACKATHON
+
+Create a polished creation form.
+
+At minimum:
+
+### Basic Information
+
+* Hackathon name
+* Description
+* Logo
+* Location
+* Website if applicable
+
+### Schedule
+
+* Start date/time
+* End date/time
+* Timezone
+
+### Registration Configuration
+
+* Registration start
+* Registration end
+* Maximum participants
+* Maximum team size
+
+Validate logical relationships.
+
+For example:
+
+```text id="x9r6fl"
+registration_start < registration_end
+registration_end <= start_at
+start_at < end_at
+max_team_size >= 1
+max_participants >= 1
+```
+
+Do not allow invalid schedules.
+
+---
+
+# 13. TIMEZONE HANDLING
+
+Time is critical for hackathons.
+
+Do not casually treat all timestamps as local browser strings.
+
+Store timestamps consistently in the database.
+
+Make the hackathon timezone explicit.
+
+The UI should display dates/times in the hackathon's configured timezone where appropriate.
+
+Use a reliable approach for timezone handling rather than manual string manipulation.
+
+Document the chosen approach.
+
+---
+
+# 14. SLUG
+
+Generate a sensible slug from the hackathon name.
+
+Example:
+
+```text id="i4qk31"
+AI Innovation Hackathon
+        ↓
+ai-innovation-hackathon
+```
+
+The slug should be unique within the appropriate scope.
+
+If the user edits the slug, validate it.
+
+Do not silently create duplicate slugs.
+
+---
+
+# 15. CREATE AS DRAFT
+
+New hackathons should normally start as:
+
+```text id="h7v5u1"
+draft
+```
+
+Creating a hackathon should not automatically make it live.
+
+The organizer should explicitly publish it.
+
+---
+
+# 16. HACKATHON OVERVIEW PAGE
+
+Create a detailed overview page.
+
+It should provide a useful summary without attempting to build every future module.
+
+Show:
+
+### Header
+
+* Hackathon name
+* Status
+* Date range
+* Organization
+* Actions
+
+### Overview cards
+
+Initially useful cards include:
+
+* Status
+* Start date
+* End date
+* Maximum participants
+* Maximum team size
+
+Since participants/teams have not been built yet, do not invent statistics.
+
+Use placeholders only where the architecture genuinely requires them, or simply omit future metrics until those modules exist.
+
+---
+
+# 17. HACKATHON ACTIONS
+
+Provide appropriate actions based on status and permissions.
+
+For example:
+
+Draft:
+
+```text
+Edit
+Publish
+Delete
+```
+
+Published:
+
+```text
+Edit
+Start/mark live
+Cancel
+```
+
+Live:
+
+```text
+Edit appropriate settings
+Mark completed
+Cancel
+```
+
+Completed:
+
+```text
+View
+Archive
+```
+
+Archived:
+
+```text
+View
+```
+
+Do not allow dangerous actions without confirmation.
+
+---
+
+# 18. DELETE VS ARCHIVE
+
+Be careful with deletion.
+
+Because future entities will depend on hackathons:
+
+* participants
+* teams
+* phases
+* attendance
+* evaluations
+* etc.
+
+Hard deletion should be restricted.
+
+For a draft with no dependent data, deletion may be appropriate.
+
+For published/live/completed hackathons, prefer archive/cancel behavior.
+
+If implementing deletion, enforce the rules server-side.
+
+Do not rely only on hiding a Delete button.
+
+---
+
+# 19. SETTINGS PAGE
+
+Create:
+
+```text
+/hackathons/[hackathonId]/settings
+```
+
+Organize settings logically.
+
+For this milestone include:
+
+### General
+
+* Name
+* Description
+* Logo
+* Location
+* Website
+
+### Schedule
+
+* Start
+* End
+* Timezone
+
+### Registration
+
+* Registration start
+* Registration end
+* Maximum participants
+* Maximum team size
+
+### Danger Zone
+
+Potentially:
+
+* Cancel hackathon
+* Archive hackathon
+
+Use appropriate confirmation dialogs.
+
+Do not put unrelated future settings here yet.
+
+---
+
+# 20. FORM UX
+
+Forms should support:
+
+* clear labels
+* helpful descriptions
+* validation
+* loading state
+* success feedback
+* error feedback
+* disabled submit while saving
+* preservation of user input when validation fails
+
+Use shadcn/ui form components where appropriate.
+
+Do not make forms unnecessarily complicated.
+
+---
+
+# 21. SERVER-SIDE VALIDATION
+
+All important Hackathon validation must happen server-side.
+
+Client-side validation is for UX.
+
+It is NOT the security boundary.
+
+Validate:
+
+* permissions
+* organization membership
+* required fields
+* dates
+* limits
+* slug
+* status transitions
+
+Do not trust client-side validation alone.
+
+Use the validation architecture established earlier.
+
+---
+
+# 22. SERVER ACTIONS / DATA ACCESS
+
+Follow the existing application architecture.
+
+Do not put all Supabase calls directly inside large UI components.
+
+Use an appropriate data-access pattern.
+
+Keep authorization checks close to the operation that requires them.
+
+A useful conceptual separation is:
+
+```text id="5d4l91"
+UI
+ ↓
+Action / Server Operation
+ ↓
+Authorization
+ ↓
+Validation
+ ↓
+Supabase
+```
+
+Do not create unnecessary abstraction layers.
+
+---
+
+# 23. DATABASE INDEXES
+
+Review indexes required for common queries.
+
+Useful query patterns may include:
+
+* organization → hackathons
+* organization + status
+* organization + slug
+* start date
+* created date
+
+Add indexes where justified.
+
+Do not create indexes blindly.
+
+---
+
+# 24. RLS
+
+Review existing Hackathon RLS policies.
+
+Ensure:
+
+* users cannot read private hackathons belonging to another organization
+* users cannot create hackathons for organizations they do not belong to
+* users cannot update another organization's hackathon
+* users cannot delete another organization's hackathon
+* role restrictions are respected
+
+Do not weaken existing security to make UI operations easier.
+
+If policies need changes, create a new migration.
+
+---
+
+# 25. AUDIT CONSIDERATION
+
+Hackathon status changes are operationally important.
+
+Prepare the architecture so actions such as:
+
+```text
+Created
+Published
+Started
+Completed
+Cancelled
+Archived
+```
+
+can eventually be audited.
+
+Do not build the complete audit log system in this milestone unless the existing architecture already supports it.
+
+At minimum, avoid implementing status transitions in a way that prevents future auditing.
+
+---
+
+# 26. DASHBOARD INTEGRATION
+
+Update the basic application shell/dashboard navigation from Milestone 01 so that Hackathons becomes a real navigation item.
+
+For example:
+
+```text id="s3h3s9"
+Dashboard
+Hackathons
+```
+
+Do not build the complete future navigation tree yet.
+
+Do not create links to pages that do not exist.
+
+---
+
+# 27. EMPTY STATES
+
+Handle:
+
+### No hackathons
+
+Show a useful empty state:
+
+> No hackathons yet.
+
+with:
+
+**Create your first hackathon**
+
+### Search returned nothing
+
+Show:
+
+> No hackathons match your search.
+
+with a way to clear filters.
+
+Do not show fake demo hackathons.
+
+---
+
+# 28. LOADING STATES
+
+Provide proper loading states for:
+
+* Hackathon list
+* Hackathon creation
+* Hackathon updates
+* Status transitions
+* Settings
+
+Do not freeze the UI while requests are running.
+
+---
+
+# 29. ERROR HANDLING
+
+Handle:
+
+* unauthorized access
+* forbidden access
+* invalid hackathon ID
+* not found
+* validation failure
+* database errors
+* network failures
+
+Do not expose raw SQL/database errors to users.
+
+Provide useful user-facing messages.
+
+---
+
+# 30. RESPONSIVE DESIGN
+
+The Hackathon Management module must work on:
+
+* desktop
+* tablet
+* mobile
+
+Desktop is the primary admin environment.
+
+On smaller screens:
+
+* tables may become cards
+* actions may move into menus
+* forms should stack
+* navigation should remain usable
+
+Do not create a separate mobile application.
+
+---
+
+# 31. ACCESSIBILITY
+
+Follow accessible UI practices.
+
+Ensure:
+
+* labels are associated with inputs
+* dialogs are keyboard accessible
+* buttons have meaningful names
+* focus states are visible
+* status badges are not communicated only through color
+* forms provide accessible validation feedback
+
+---
+
+# 32. NO FUTURE MODULE IMPLEMENTATION
+
+Do NOT implement:
+
+* Participants
+* Teams
+* Team members
+* Phases
+* Rounds
+* Venues
+* Halls
 * Seating
 * Attendance
-* QR scanning
 * Judges
-* Evaluations
-* Leaderboards
+* Evaluation
 * Announcements
 * Notifications
 * Analytics
 * Reports
-* Public live display
+* Public display
 
-Those belong to later milestones.
+Only create the Hackathon Management functionality required by this milestone.
 
 ---
 
-# 25. TESTING
+# 33. TESTING
 
-Test the authentication flow.
+Test the following scenarios.
 
-At minimum verify:
+### Organization isolation
+
+User belonging to Organization A must not see Organization B's hackathons.
+
+### Create
+
+Authorized user can create a hackathon.
+
+### Update
+
+Authorized user can update their organization's hackathon.
+
+### Unauthorized update
+
+A user without appropriate permission cannot update the hackathon.
+
+### Status
+
+Invalid status transitions must be rejected.
+
+### Delete
+
+Deletion rules must be enforced server-side.
+
+### Search
+
+Search returns only accessible hackathons.
+
+### Filters
+
+Status filters return only accessible records.
+
+### Validation
+
+Invalid dates and limits are rejected.
 
 ### Authentication
 
-* Login works.
-* Logout works.
-* Session survives refresh.
-* Unauthenticated users cannot access protected pages.
-
-### Database
-
-Verify:
-
-* Profile relationship works.
-* Organization relationship works.
-* Membership relationship works.
-* Hackathon relationship works.
-
-### RLS
-
-Verify that:
-
-* users cannot access another organization's private records
-* users cannot modify their own role to admin/owner
-* users cannot modify another user's profile
-* organization members can access allowed organization data
-* unauthorized users are denied
-
-If possible, use Supabase SQL/editor/testing tools or automated tests appropriate to the project.
+Unauthenticated users cannot access Hackathon Management pages.
 
 ---
 
-# 26. MIGRATION SAFETY
+# 34. BUILD QUALITY
 
-Before applying destructive database changes:
+After implementation run:
 
-* inspect existing Supabase schema
-* do not drop unrelated tables
-* do not overwrite existing production data
-* do not reset the Supabase project
-
-If the Supabase project is currently empty, establish the initial migrations cleanly.
-
-If something already exists, preserve it unless it is clearly part of the new application and safe to modify.
-
----
-
-# 27. VERIFICATION
-
-Run:
-
-```text id="5c7p3v"
+```text id="1g8m7p"
 npm run lint
 npm run build
 ```
 
-Also verify:
+Also verify the development server.
 
-* login page renders
-* authentication works
-* protected route works
-* logout works
-* Supabase connection works
-* migrations are valid
-* TypeScript has no errors
-* no secrets are exposed
-* no obvious browser console errors exist
+Fix errors introduced by this milestone.
 
-Fix issues introduced by your implementation.
-
-Do not suppress errors just to get a passing build.
+Do not silence errors simply to make the build pass.
 
 ---
 
-# 28. GIT
+# 35. GIT
 
-At the end of this milestone:
+At the end of the milestone:
 
-Check Git status.
+Check:
 
-Create a meaningful commit if Git operations are available.
+```text id="a2j3fy"
+git status
+```
+
+Create a commit if appropriate.
 
 Suggested commit:
 
-```text id="6k8s3r"
-feat: add supabase auth database and security foundation
+```text id="x1g4g7"
+feat: add hackathon management
 ```
 
 Do NOT push to the remote repository unless explicitly instructed.
 
-If you cannot commit, report that the changes are ready for me to commit.
-
 ---
 
-# 29. FINAL REPORT
+# 36. FINAL REPORT
 
-After implementation, report:
+When finished, report:
+
+## Hackathon module
+
+Explain what functionality was implemented.
 
 ## Database
 
-List the tables created.
+List:
 
-For each table briefly explain:
+* migrations created
+* schema changes
+* constraints
+* indexes
 
-* purpose
-* important relationships
-* important constraints
+## Routes
 
-## Authentication
+List the routes created.
 
-Explain:
+## Permissions
 
-* login
-* logout
-* session handling
-* protected routes
+Explain who can:
 
-## Authorization
-
-Explain the role/membership model.
+* create
+* view
+* edit
+* publish
+* cancel
+* complete
+* archive
+* delete
 
 ## RLS
 
-Summarize the important policies.
+Explain any RLS changes.
 
-Mention any limitations or policies that require future refinement.
+## UI
 
-## Migrations
+Explain:
 
-List migration files created.
+* list
+* search
+* filtering
+* create
+* overview
+* settings
+* status actions
 
-## Files
+## Validation
 
-List important application files created/modified.
+Explain the important validation rules.
 
-## Dependencies
-
-List new dependencies and why they were added.
-
-## Verification
+## Testing
 
 Report:
 
 * Lint: PASS/FAIL
 * Build: PASS/FAIL
 * Authentication: PASS/FAIL
-* RLS testing: PASS/FAIL
-* Protected routes: PASS/FAIL
+* RLS: PASS/FAIL
+* CRUD: PASS/FAIL
+* Status transitions: PASS/FAIL
 
 ## Git
 
@@ -827,46 +996,51 @@ Report:
 
 * Git status
 * Commit created?
-* Commit hash, if available
+* Commit hash
 
 Do not push.
 
-## Manual setup
+## Known limitations
 
-Clearly state any manual Supabase configuration or bootstrap steps I need to perform.
+Clearly list anything intentionally deferred to later milestones.
 
 ---
 
 # SUCCESS CRITERIA
 
-Prompt 02/15 is complete only when:
+Prompt 03/15 is complete when:
 
-* [ ] Supabase database foundation exists
-* [ ] Profiles exist
-* [ ] Organizations exist
-* [ ] Organization memberships exist
-* [ ] Hackathon foundation exists
-* [ ] Relationships are properly constrained
-* [ ] Supabase Auth is integrated
-* [ ] Login works
-* [ ] Logout works
-* [ ] Sessions persist correctly
-* [ ] Protected routes work
-* [ ] User profile is associated with auth user
-* [ ] Initial role/owner bootstrap is secure
-* [ ] RLS is enabled
-* [ ] RLS policies prevent cross-organization access
-* [ ] Users cannot promote themselves
-* [ ] Users cannot modify other users' profiles
-* [ ] Migrations are stored in Git
-* [ ] TypeScript remains strongly typed
-* [ ] No secrets are committed
+* [ ] Authorized users can view their organization's hackathons
+* [ ] Users cannot access another organization's hackathons
+* [ ] Users can create hackathons
+* [ ] Users can edit hackathons
+* [ ] Hackathon validation works
+* [ ] Slugs are handled correctly
+* [ ] Timezones are handled correctly
+* [ ] Hackathon statuses are constrained
+* [ ] Status transitions are validated
+* [ ] Publish functionality works
+* [ ] Cancel functionality works where appropriate
+* [ ] Complete/archive functionality works where appropriate
+* [ ] Delete rules are enforced
+* [ ] Hackathon overview exists
+* [ ] Hackathon settings exist
+* [ ] Search works
+* [ ] Filtering works
+* [ ] Empty states exist
+* [ ] Loading states exist
+* [ ] Error states exist
+* [ ] Responsive UI works
+* [ ] Accessibility basics are respected
+* [ ] RLS remains secure
+* [ ] Database migrations are reproducible
+* [ ] No future modules were prematurely implemented
 * [ ] Lint passes
 * [ ] Build passes
-* [ ] Git changes are identifiable as Milestone 02
+* [ ] Git changes are cleanly identifiable
 
-This is **Prompt 02 of 15**.
+This is **Prompt 03 of 15**.
 
-Do not automatically continue to Prompt 03.
+Do not automatically continue to Prompt 04.
 
-Stop after completing this milestone and provide the requested report.
+Stop after completing this milestone and provide the requested final report.

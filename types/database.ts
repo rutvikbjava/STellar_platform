@@ -10,7 +10,7 @@ export type Json =
   | Json[]
 
 export type OrganizationRole = 'owner' | 'admin' | 'manager'
-export type HackathonStatus = 'draft' | 'published' | 'live' | 'completed' | 'cancelled'
+export type HackathonStatus = 'draft' | 'published' | 'live' | 'completed' | 'cancelled' | 'archived'
 
 export interface Database {
   public: {
@@ -97,9 +97,17 @@ export interface Database {
           name: string
           slug: string
           description: string | null
+          short_description: string | null
           logo_url: string | null
+          location_name: string | null
+          website_url: string | null
           start_at: string | null
           end_at: string | null
+          registration_start_at: string | null
+          registration_end_at: string | null
+          max_participants: number | null
+          max_team_size: number | null
+          timezone: string | null
           status: HackathonStatus
           created_at: string
           updated_at: string
@@ -110,9 +118,17 @@ export interface Database {
           name: string
           slug: string
           description?: string | null
+          short_description?: string | null
           logo_url?: string | null
+          location_name?: string | null
+          website_url?: string | null
           start_at?: string | null
           end_at?: string | null
+          registration_start_at?: string | null
+          registration_end_at?: string | null
+          max_participants?: number | null
+          max_team_size?: number | null
+          timezone?: string | null
           status?: HackathonStatus
           created_at?: string
           updated_at?: string
@@ -123,9 +139,17 @@ export interface Database {
           name?: string
           slug?: string
           description?: string | null
+          short_description?: string | null
           logo_url?: string | null
+          location_name?: string | null
+          website_url?: string | null
           start_at?: string | null
           end_at?: string | null
+          registration_start_at?: string | null
+          registration_end_at?: string | null
+          max_participants?: number | null
+          max_team_size?: number | null
+          timezone?: string | null
           status?: HackathonStatus
           created_at?: string
           updated_at?: string
