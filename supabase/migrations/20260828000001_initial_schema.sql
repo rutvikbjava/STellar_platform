@@ -66,49 +66,8 @@ CREATE TABLE public.organizations (
 CREATE INDEX organizations_slug_idx ON public.organizations(slug);
 CREATE INDEX organizations_created_at_idx ON public.organizations(created_at);
 
--- Enable RLS
+-- Enable RLS (policies will be added after organization_memberships table exists)
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
-
--- RLS Policies for organizations
--- Organization members can view their organizations
-CREATE POLICY "Members can view their organizations"
-  ON public.organizations
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.organization_memberships
-      WHERE organization_memberships.organization_id = organizations.id
-        AND organization_memberships.user_id = auth.uid()
-    )
-  );
-
--- Only owners and admins can update organizations
-CREATE POLICY "Owners and admins can update organizations"
-  ON public.organizations
-  FOR UPDATE
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.organization_memberships
-      WHERE organization_memberships.organization_id = organizations.id
-        AND organization_memberships.user_id = auth.uid()
-        AND organization_memberships.role IN ('owner', 'admin')
-    )
-  )
-  WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.organization_memberships
-      WHERE organization_memberships.organization_id = organizations.id
-        AND organization_memberships.user_id = auth.uid()
-        AND organization_memberships.role IN ('owner', 'admin')
-    )
-  );
-
--- Only authenticated users can create organizations
--- They will become the owner through a database trigger
-CREATE POLICY "Authenticated users can create organizations"
-  ON public.organizations
-  FOR INSERT
-  WITH CHECK (auth.uid() IS NOT NULL);
 
 -- ============================================================================
 -- ORGANIZATION MEMBERSHIPS TABLE
@@ -176,6 +135,50 @@ CREATE POLICY "Users cannot self-promote to owner or admin"
   FOR UPDATE
   USING (user_id != auth.uid())
   WITH CHECK (user_id != auth.uid());
+
+-- ============================================================================
+-- RLS POLICIES FOR ORGANIZATIONS (added after memberships table exists)
+-- ============================================================================
+
+-- Organization members can view their organizations
+CREATE POLICY "Members can view their organizations"
+  ON public.organizations
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.organization_memberships
+      WHERE organization_memberships.organization_id = organizations.id
+        AND organization_memberships.user_id = auth.uid()
+    )
+  );
+
+-- Only owners and admins can update organizations
+CREATE POLICY "Owners and admins can update organizations"
+  ON public.organizations
+  FOR UPDATE
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.organization_memberships
+      WHERE organization_memberships.organization_id = organizations.id
+        AND organization_memberships.user_id = auth.uid()
+        AND organization_memberships.role IN ('owner', 'admin')
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.organization_memberships
+      WHERE organization_memberships.organization_id = organizations.id
+        AND organization_memberships.user_id = auth.uid()
+        AND organization_memberships.role IN ('owner', 'admin')
+    )
+  );
+
+-- Only authenticated users can create organizations
+-- They will become the owner through a database trigger
+CREATE POLICY "Authenticated users can create organizations"
+  ON public.organizations
+  FOR INSERT
+  WITH CHECK (auth.uid() IS NOT NULL);
 
 -- ============================================================================
 -- HACKATHONS TABLE
